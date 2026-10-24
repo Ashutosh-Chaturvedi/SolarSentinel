@@ -416,7 +416,11 @@ def get_day_snapshot(day: str, as_of: Optional[str]) -> Snapshot:
         cut = entry.full.df.loc[: align(parsed, entry.full.df.index)]
         snap = compute_snapshot(cut, entry.full.file_updated, entry.full.span_start, entry.full.span_end,
                                 label=f"day={day} as_of={as_of}")
-        return _cut_from(snap, entry.day_start)
+        out = _cut_from(snap, entry.day_start)
+        # _cut_from takes the span from the truncated frame, i.e. it ends at the replay time. The dashboard's
+        # scrubber and Replay loop need the span of the whole day, or Replay thinks the day is over after one step.
+        out.span_start, out.span_end = entry.view.span_start, entry.view.span_end
+        return out
     return _cache.get(("day-exact", day, sig, parsed.value), build)
 
 
